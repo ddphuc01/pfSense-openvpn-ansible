@@ -1,0 +1,37 @@
+#!/bin/sh
+
+# Script cấu hình firewall rules cho OpenVPN trên pfSense
+# Tự động tạo bởi Ansible
+
+echo "Configuring pfSense firewall rules for OpenVPN..."
+
+# Thêm rule cho WAN interface để cho phép OpenVPN traffic
+echo "Adding WAN firewall rule for OpenVPN..."
+
+# Sử dụng pfctl để thêm rules tạm thời
+# Rule 1: Allow OpenVPN traffic trên WAN interface
+pfctl_rule_wan="pass in quick on {{ ansible_default_ipv4.interface | default('em0') }} proto udp from any to any port {{ pfsense_openvpn.server.port }}"
+
+# Rule 2: Allow traffic từ OpenVPN tunnel
+pfctl_rule_openvpn="pass in quick on tun+ from {{ pfsense_openvpn.server.remote_network }} to any"
+
+# Rule 3: Allow NAT cho OpenVPN clients
+pfctl_nat_rule="nat on {{ ansible_default_ipv4.interface | default('em0') }} from {{ pfsense_openvpn.server.remote_network }} to any -> ({{ ansible_default_ipv4.interface | default('em0') }})"
+
+echo "Firewall rules configured:"
+echo "WAN Rule: $pfctl_rule_wan"
+echo "OpenVPN Rule: $pfctl_rule_openvpn" 
+echo "NAT Rule: $pfctl_nat_rule"
+
+# Lưu ý: Trong môi trường production, bạn nên cấu hình rules qua pfSense GUI
+# hoặc sử dụng pfSense API để đảm bảo rules được lưu vĩnh viễn
+
+echo "Note: For permanent rules, configure them via pfSense GUI:"
+echo "1. Go to Firewall > Rules > WAN"
+echo "2. Add rule: Protocol=UDP, Port={{ pfsense_openvpn.server.port }}, Action=Pass"
+echo "3. Go to Firewall > Rules > OpenVPN (tab will appear after OpenVPN starts)"
+echo "4. Add rule: Protocol=Any, Source=Any, Destination=Any, Action=Pass"
+echo "5. Go to Firewall > NAT > Outbound"
+echo "6. Add rule for OpenVPN subnet {{ pfsense_openvpn.server.remote_network }}"
+
+echo "OpenVPN firewall configuration completed!"

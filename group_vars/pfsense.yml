@@ -1,0 +1,118 @@
+# Cấu hình biến cho pfSense OpenVPN
+---
+# Thông tin pfSense
+pfsense_ip: "192.168.56.103"
+pfsense_lan_network: "192.168.56.0/24"
+
+# Cấu hình OpenVPN Server
+pfsense_openvpn:
+  # Cấu hình server cơ bản
+  server:
+    name: "OpenVPN-Server"
+    protocol: "udp"
+    port: 1194
+    interface: "wan"
+    remote_network: "10.0.8.0/24"
+    cipher: "AES-256-GCM"
+    auth_algorithm: "SHA256"
+    tls_version: "1.2"
+    dns_servers:
+      - "192.168.56.103"
+      - "8.8.8.8"
+    
+  # Cấu hình mạng tunnel
+  network:
+    tunnel_network: "10.0.8.0/24"
+    tunnel_netmask: "255.255.255.0"
+    local_network: "192.168.56.0/24"
+    
+  # Cấu hình Certificate Authority
+  ca:
+    name: "OpenVPN-CA"
+    country: "VN"
+    state: "Ho Chi Minh"
+    city: "Ho Chi Minh City"
+    organization: "My Organization"
+    common_name: "OpenVPN-CA"
+    email: "admin@example.com"
+    key_size: 2048
+    lifetime: 3650
+    
+  # Cấu hình Server Certificate
+  server_cert:
+    name: "openvpn-server"
+    common_name: "openvpn-server"
+    key_size: 2048
+    days: 3650
+    lifetime: 3650
+    
+  # Cấu hình mã hóa
+  crypto:
+    cipher: "AES-256-GCM"
+    auth: "SHA256"
+    dh_key_size: 2048
+    tls_auth: true
+    
+  # Cấu hình DNS
+  dns:
+    primary: "192.168.56.103"
+    secondary: "8.8.8.8"
+    domain: "local.domain"
+    
+  # Cấu hình client
+  client:
+    max_clients: 10
+    duplicate_cn: false
+    compression: "lz4-v2"
+    
+  # Cấu hình logging
+  logging:
+    log_level: 3
+    log_file: "/var/log/openvpn.log"
+    
+  # Danh sách users từ CSV
+  users:
+    - username: "vpn_user1"
+      email: "user1@example.com"
+      password: "SecurePassword123!"
+      full_name: "VPN User 1"
+      static_ip: "10.0.8.10"
+    - username: "vpn_user2"
+      email: "user2@example.com"
+      password: "SecurePassword456!"
+      full_name: "VPN User 2"
+      static_ip: "10.0.8.11"
+    - username: "john_doe"
+      email: "john@company.com"
+      password: "JohnPass2024!"
+      full_name: "John Doe"
+      static_ip: "10.0.8.12"
+    - username: "jane_smith"
+      email: "jane@company.com"
+      password: "JanePass2024!"
+      full_name: "Jane Smith"
+      static_ip: "10.0.8.13"
+    - username: "admin_user"
+      email: "admin@company.com"
+      password: "AdminPass2024!"
+      full_name: "Admin User"
+      static_ip: "10.0.8.14"
+    
+# Đường dẫn cấu hình
+openvpn_config_dir: "/usr/local/etc/openvpn"
+openvpn_pki_dir: "/usr/local/etc/openvpn/pki"
+openvpn_clients_dir: "/usr/local/etc/openvpn/clients"
+openvpn_ccd_dir: "/usr/local/etc/openvpn/ccd"
+
+# Cấu hình firewall
+firewall_rules:
+  - name: "Allow OpenVPN"
+    interface: "wan"
+    protocol: "udp"
+    port: 1194
+    action: "pass"
+    
+  - name: "Allow OpenVPN tunnel traffic"
+    interface: "openvpn"
+    protocol: "any"
+    action: "pass"

@@ -1,0 +1,66 @@
+# Ansible
+*.retry
+.ansible/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Sensitive files - DO NOT COMMIT
+*.key
+*.crt
+*.pem
+*.p12
+*.pfx
+private_keys/
+certificates/
+
+# Client configs - Contains private keys
+client-configs/*.ovpn
+client-configs/*.key
+client-configs/*.crt
+
+# Backup files
+backups/
+*.backup
+*.bak
+
+# Local configuration overrides
+inventory_local.yml
+group_vars/local.yml
+host_vars/
+
+# Test files
+test_output/
+.pytest_cache/

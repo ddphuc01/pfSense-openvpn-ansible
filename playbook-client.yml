@@ -1,0 +1,56 @@
+---
+- name: Create OpenVPN Client Certificates
+  hosts: pfsense
+  become: yes
+  gather_facts: yes
+  
+  pre_tasks:
+    - name: Check if OpenVPN server is configured
+      stat:
+        path: /usr/local/etc/openvpn/server.conf
+      register: server_config_check
+      
+    - name: Fail if server not configured
+      fail:
+        msg: "OpenVPN server not configured. Please run playbook-server.yml first."
+      when: not server_config_check.stat.exists
+      
+    - name: Check if PKI directory exists
+      stat:
+        path: /usr/local/etc/openvpn/pki
+      register: pki_check
+      
+    - name: Fail if PKI not configured
+      fail:
+        msg: "PKI directory not found. Please run playbook-server.yml first."
+      when: not pki_check.stat.exists
+
+  roles:
+    - openvpn-clients
+    
+  post_tasks:
+    - name: Display created client configurations
+      shell: ls -la /usr/local/etc/openvpn/clients/
+      register: client_files
+      
+    - name: Show available client configurations
+      debug:
+        msg: "{{ client_files.stdout }}"
+        
+    - name: Display client creation summary
+      debug:
+        msg: |
+          Client Certificates Created Successfully!
+          
+          Users created:
+          {% for user in pfsense_openvpn.users %}
+          - {{ user.name }} ({{ user.email }})
+          {% endfor %}
+          
+          Client configurations available at:
+          /usr/local/etc/openvpn/clients/
+          
+          Next steps:
+          1. Run download-client-configs.sh to download files
+          2. Run generate-ovpn.sh to create .ovpn files
+          3. Distribute .ovpn files to users 

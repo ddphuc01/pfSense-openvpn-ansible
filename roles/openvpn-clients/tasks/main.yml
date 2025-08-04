@@ -1,0 +1,43 @@
+---
+- name: Create client certificates directory
+  file:
+    path: /usr/local/etc/openvpn/clients
+    state: directory
+    mode: '0755'
+    owner: root
+    group: wheel
+
+- name: Create CCD directory
+  file:
+    path: /usr/local/etc/openvpn/ccd
+    state: directory
+    mode: '0755'
+    owner: root
+    group: wheel
+
+- name: Create OpenVPN client configuration template
+  template:
+    src: client.conf.j2
+    dest: /usr/local/etc/openvpn/client-template.conf
+    mode: '0644'
+    owner: root
+    group: wheel
+  register: client_template
+
+- name: Generate client certificates for users
+  include_tasks: generate_client_certs.yml
+  loop: "{{ pfsense_openvpn.users }}"
+  loop_control:
+    loop_var: user
+
+- name: Create CCD file for user with static IP
+  template:
+    src: ccd_user.j2
+    dest: "/usr/local/etc/openvpn/ccd/{{ user.name }}"
+    mode: '0644'
+    owner: root
+    group: wheel
+  when: user.static_ip is defined
+  loop: "{{ pfsense_openvpn.users }}"
+  loop_control:
+    loop_var: user 

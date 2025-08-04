@@ -1,0 +1,72 @@
+---
+- name: Setup OpenVPN Server on pfSense
+  hosts: pfsense
+  become: yes
+  gather_facts: yes
+  
+  pre_tasks:
+    - name: Check pfSense system
+      shell: uname -a
+      register: system_info
+      
+    - name: Display system information
+      debug:
+        msg: "Target system: {{ system_info.stdout }}"
+        
+    - name: Check if OpenSSL is available
+      shell: which openssl
+      register: openssl_check
+      failed_when: false
+      
+    - name: Display OpenSSL version
+      shell: openssl version
+      register: openssl_version
+      when: openssl_check.rc == 0
+      
+    - name: Show OpenSSL version
+      debug:
+        msg: "{{ openssl_version.stdout }}"
+      when: openssl_check.rc == 0
+
+  roles:
+    - openvpn-server
+    
+  post_tasks:
+    - name: Display OpenVPN status
+      shell: service openvpn status
+      register: openvpn_status
+      failed_when: false
+      
+    - name: Show OpenVPN service status
+      debug:
+        msg: "{{ openvpn_status.stdout }}"
+        
+    - name: Display server configuration files
+      shell: ls -la /usr/local/etc/openvpn/
+      register: server_files
+      
+    - name: Show server configuration files
+      debug:
+        msg: "{{ server_files.stdout }}"
+        
+    - name: Display server information
+      debug:
+        msg: |
+          OpenVPN Server Setup Complete!
+          
+          Server Information:
+          - IP Address: {{ ansible_host }}
+          - Port: {{ pfsense_openvpn.server.port }}
+          - Protocol: {{ pfsense_openvpn.server.protocol }}
+          - Remote Network: {{ pfsense_openvpn.server.remote_network }}
+          
+          Server files created:
+          - Server config: /usr/local/etc/openvpn/server.conf
+          - CA certificate: /usr/local/etc/openvpn/pki/ca.crt
+          - Server certificate: /usr/local/etc/openvpn/pki/issued/{{ pfsense_openvpn.server_cert.common_name }}.crt
+          - DH parameters: /usr/local/etc/openvpn/dh.pem
+          - TLS auth key: /usr/local/etc/openvpn/ta.key
+          
+          Next steps:
+          1. Run playbook-client.yml to create users
+          2. Or use create-users-from-csv.sh for bulk user creation 

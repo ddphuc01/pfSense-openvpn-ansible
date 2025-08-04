@@ -1,0 +1,104 @@
+---
+- name: Check if OpenVPN package is installed
+  shell: pkg info openvpn
+  register: openvpn_check
+  failed_when: false
+  changed_when: false
+
+- name: Install OpenVPN package if not installed
+  shell: pkg install -y openvpn
+  when: openvpn_check.rc != 0
+  register: openvpn_install
+
+- name: Create OpenVPN configuration directory
+  file:
+    path: /usr/local/etc/openvpn
+    state: directory
+    mode: '0755'
+    owner: root
+    group: wheel
+
+- name: Create PKI directory structure
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+    owner: root
+    group: wheel
+  loop:
+    - /usr/local/etc/openvpn/pki
+    - /usr/local/etc/openvpn/pki/private
+    - /usr/local/etc/openvpn/pki/issued
+    - /usr/local/etc/openvpn/pki/reqs
+
+- name: Generate CA private key
+  shell: |
+    openssl genrsa -out /usr/local/etc/openvpn/pki/private/ca.key {{ pfsense_openvpn.ca.key_size }}
+  when: not ansible_check_mode
+  register: ca_key_generation
+
+- name: Generate CA certificate
+  shell: |
+    openssl req -new -x509 -key /usr/local/etc/openvpn/pki/private/ca.key \
+      -sha256 -days {{ pfsense_openvpn.ca.lifetime }} \
+      -out /usr/local/etc/openvpn/pki/ca.crt \
+      -subj "/C={{ pfsense_openvpn.ca.country }}/ST={{ pfsense_openvpn.ca.state }}/L={{ pfsense_openvpn.ca.city }}/O={{ pfsense_openvpn.ca.organization }}/CN={{ pfsense_openvpn.ca.common_name }}/emailAddress={{ pfsense_openvpn.ca.email }}"
+  when: not ansible_check_mode
+  register: ca_cert_generation
+
+- name: Generate server private key
+  shell: |
+    openssl genrsa -out /usr/local/etc/openvpn/pki/private/{{ pfsense_openvpn.server_cert.common_name }}.key {{ pfsense_openvpn.server_cert.key_size }}
+  when: not ansible_check_mode
+  register: server_key_generation
+
+- name: Generate server certificate signing request
+  shell: |
+    openssl req -new -key /usr/local/etc/openvpn/pki/private/{{ pfsense_openvpn.server_cert.common_name }}.key \
+      -out /usr/local/etc/openvpn/pki/reqs/{{ pfsense_openvpn.server_cert.common_name }}.req \
+      -subj "/C={{ pfsense_openvpn.ca.country }}/ST={{ pfsense_openvpn.ca.state }}/L={{ pfsense_openvpn.ca.city }}/O={{ pfsense_openvpn.ca.organization }}/CN={{ pfsense_openvpn.server_cert.common_name }}/emailAddress={{ pfsense_openvpn.ca.email }}"
+  when: not ansible_check_mode
+  register: server_req_generation
+
+- name: Generate server certificate
+  shell: |
+    openssl x509 -req -in /usr/local/etc/openvpn/pki/reqs/{{ pfsense_openvpn.server_cert.common_name }}.req \
+      -CA /usr/local/etc/openvpn/pki/ca.crt \
+      -CAkey /usr/local/etc/openvpn/pki/private/ca.key \
+      -CAcreateserial \
+      -out /usr/local/etc/openvpn/pki/issued/{{ pfsense_openvpn.server_cert.common_name }}.crt \
+      -days {{ pfsense_openvpn.server_cert.lifetime }} \
+      -sha256
+  when: not ansible_check_mode
+  register: server_cert_generation
+
+- name: Generate Diffie-Hellman parameters
+  shell: openssl dhparam -out /usr/local/etc/openvpn/dh.pem {{ pfsense_openvpn.server_cert.key_size }}
+  when: not ansible_check_mode
+  register: dh_generation
+
+- name: Generate TLS auth key
+  shell: openvpn --genkey secret ta.key
+  args:
+    chdir: /usr/local/etc/openvpn
+  when: not ansible_check_mode
+  register: tls_auth_generation
+
+- name: Create OpenVPN server configuration
+  template:
+    src: server.conf.j2
+    dest: /usr/local/etc/openvpn/server.conf
+    mode: '0644'
+    owner: root
+    group: wheel
+  register: server_config
+
+- name: Enable and start OpenVPN service
+  shell: |
+    sysrc openvpn_enable="YES"
+    sysrc openvpn_configfile="/usr/local/etc/openvpn/server.conf"
+    service openvpn start
+  register: openvpn_service
+
+- name: Configure pfSense firewall rules for OpenVPN
+  include_tasks: firewall_rules.yml 

@@ -1,0 +1,45 @@
+---
+# Generate client certificates for individual users
+- name: "Generate client private key for {{ item.username }}"
+  shell: |
+    openssl genrsa -out /usr/local/etc/openvpn/pki/private/{{ item.username }}.key {{ pfsense_openvpn.server_cert.key_size }}
+  register: client_key_generation
+
+- name: "Generate client certificate signing request for {{ item.username }}"
+  shell: |
+    openssl req -new -key /usr/local/etc/openvpn/pki/private/{{ item.username }}.key \
+      -out /usr/local/etc/openvpn/pki/reqs/{{ item.username }}.req \
+      -subj "/C={{ pfsense_openvpn.ca.country }}/ST={{ pfsense_openvpn.ca.state }}/L={{ pfsense_openvpn.ca.city }}/O={{ pfsense_openvpn.ca.organization }}/CN={{ item.username }}/emailAddress={{ item.email }}"
+  register: client_req_generation
+
+- name: "Generate client certificate for {{ item.username }}"
+  shell: |
+    openssl x509 -req -in /usr/local/etc/openvpn/pki/reqs/{{ item.username }}.req \
+      -CA /usr/local/etc/openvpn/pki/ca.crt \
+      -CAkey /usr/local/etc/openvpn/pki/private/ca.key \
+      -CAcreateserial \
+      -out /usr/local/etc/openvpn/pki/issued/{{ item.username }}.crt \
+      -days {{ pfsense_openvpn.server_cert.lifetime }} \
+      -sha256
+  register: client_cert_generation
+
+- name: "Create client configuration for {{ item.username }}"
+  template:
+    src: client_config.conf.j2
+    dest: /usr/local/etc/openvpn/clients/{{ item.username }}.conf
+    mode: '0644'
+    owner: root
+    group: wheel
+
+- name: "Create CCD configuration for {{ item.username }}"
+  template:
+    src: ccd_user.j2
+    dest: /usr/local/etc/openvpn/ccd/{{ item.username }}
+    mode: '0644'
+    owner: root
+    group: wheel
+  when: item.static_ip is defined and item.static_ip != ""
+
+- name: "Display client certificate generation result for {{ item.username }}"
+  debug:
+    msg: "Client certificate generated successfully for {{ item.username }} ({{ item.full_name }})"

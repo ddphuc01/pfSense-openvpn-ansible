@@ -1,0 +1,17 @@
+# OpenVPN Client Configuration Template
+client
+dev tun
+proto {{ pfsense_openvpn.server.protocol }}
+remote {{ pfsense_ip }} {{ pfsense_openvpn.server.port }}
+resolv-retry infinite
+nobind
+persist-key
+persist-tun
+ca ca.crt
+cert CLIENT_NAME.crt
+key CLIENT_NAME.key
+remote-cert-tls server
+cipher {{ pfsense_openvpn.server.cipher }}
+auth {{ pfsense_openvpn.server.auth_algorithm }}
+comp-lzo
+verb 3

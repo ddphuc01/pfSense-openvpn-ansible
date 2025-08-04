@@ -1,0 +1,26 @@
+# OpenVPN Server Configuration
+port {{ pfsense_openvpn.server.port }}
+proto {{ pfsense_openvpn.server.protocol }}
+dev tun
+ca /usr/local/etc/openvpn/pki/ca.crt
+cert /usr/local/etc/openvpn/pki/issued/{{ pfsense_openvpn.server_cert.common_name }}.crt
+key /usr/local/etc/openvpn/pki/private/{{ pfsense_openvpn.server_cert.common_name }}.key
+dh dh.pem
+server {{ pfsense_openvpn.server.remote_network.split('/')[0] }} 255.255.255.0
+client-config-dir /usr/local/etc/openvpn/ccd
+ifconfig-pool-persist ipp.txt
+push "redirect-gateway def1 bypass-dhcp"
+push "dhcp-option DNS {{ pfsense_openvpn.server.dns_servers[0] }}"
+push "dhcp-option DNS {{ pfsense_openvpn.server.dns_servers[1] }}"
+keepalive 10 120
+cipher {{ pfsense_openvpn.server.cipher }}
+auth {{ pfsense_openvpn.server.auth_algorithm }}
+tls-version-min {{ pfsense_openvpn.server.tls_version }}
+# tls-auth ta.key 0
+user nobody
+group nobody
+persist-key
+persist-tun
+status openvpn-status.log
+verb 3
+explicit-exit-notify 1

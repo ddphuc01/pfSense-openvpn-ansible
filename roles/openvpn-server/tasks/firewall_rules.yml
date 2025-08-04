@@ -1,0 +1,23 @@
+---
+# Firewall rules configuration for OpenVPN on pfSense
+- name: Create firewall rules script
+  template:
+    src: firewall_rules.sh.j2
+    dest: /tmp/configure_firewall.sh
+    mode: '0755'
+  register: firewall_script
+
+- name: Execute firewall rules configuration
+  shell: /tmp/configure_firewall.sh
+  register: firewall_result
+  when: firewall_script is succeeded
+
+- name: Display firewall configuration result
+  debug:
+    msg: "{{ firewall_result.stdout }}"
+  when: firewall_result is defined
+
+- name: Clean up temporary firewall script
+  file:
+    path: /tmp/configure_firewall.sh
+    state: absent

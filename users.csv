@@ -1,0 +1,6 @@
+username,email,password,full_name,static_ip
+vpn_user1,user1@example.com,SecurePassword123!,VPN User 1,10.0.8.10
+vpn_user2,user2@example.com,SecurePassword456!,VPN User 2,10.0.8.11
+john_doe,john@company.com,JohnPass2024!,John Doe,10.0.8.12
+jane_smith,jane@company.com,JanePass2024!,Jane Smith,10.0.8.13
+admin_user,admin@company.com,AdminPass2024!,Admin User,10.0.8.14 

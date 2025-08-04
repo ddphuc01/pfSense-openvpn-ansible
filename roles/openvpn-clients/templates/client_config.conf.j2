@@ -1,0 +1,23 @@
+# OpenVPN Client Configuration for {{ item.username }}
+# User: {{ item.full_name }}
+# Email: {{ item.email }}
+{% if item.static_ip %}
+# Static IP: {{ item.static_ip }}
+{% endif %}
+
+client
+dev tun
+proto {{ pfsense_openvpn.server.protocol }}
+remote {{ pfsense_ip }} {{ pfsense_openvpn.server.port }}
+resolv-retry infinite
+nobind
+persist-key
+persist-tun
+ca ca.crt
+cert {{ item.username }}.crt
+key {{ item.username }}.key
+remote-cert-tls server
+cipher {{ pfsense_openvpn.server.cipher }}
+auth {{ pfsense_openvpn.server.auth_algorithm }}
+comp-lzo
+verb 3
